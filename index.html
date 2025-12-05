@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Word Guessing Game</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #6a8cda, #8d99e9);
+      color: #333;
+      text-align: center;
+      padding: 20px;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1 {
+      color: #4a5568;
+      font-size: 2.2em;
+      margin-bottom: 10px;
+    }
+
+    .game-container {
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      width: 90%;
+      max-width: 800px;
+      margin: 20px auto;
+      transition: all 0.3s ease;
+    }
+
+    .game-container h2 {
+      color: #2d3748;
+      margin-bottom: 20px;
+    }
+
+    .word-display {
+      font-size: 2.5em;
+      font-weight: bold;
+      margin: 20px 0;
+      letter-spacing: 3px;
+      color: #2c3e50;
+    }
+
+    .letter-container {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+      padding: 10px;
+    }
+
+    .letter {
+      font-size: 1.5em;
+      padding: 10px;
+      background: #e0e6ed;
+      border-radius: 10px;
+      min-width: 50px;
+      color: #2c3e50;
+      border: 2px solid #bdc3c7;
+      transition: all 0.3s ease;
+    }
+
+    .letter.guessed {
+      background: #3498db;
+      color: white;
+      border-color: #2980b9;
+    }
+
+    .letter.missed {
+      background: #e74c3c;
+      color: white;
+      border-color: #c0392b;
+    }
+
+    .guess-form {
+      margin: 20px 0;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+      padding: 12px;
+      font-size: 1.1em;
+      border: 2px solid #bdc3c7;
+      border-radius: 8px;
+      width: 100px;
+      transition: border 0.3s ease;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #3498db;
+    }
+
+    button {
+      padding: 12px 20px;
+      font-size: 1.1em;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background: #2980b9;
+    }
+
+    .message {
+      font-size: 1.2em;
+      margin: 20px 0;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+
+    .message.success {
+      color: #27ae60;
+    }
+
+    .message.error {
+      color: #e74c3c;
+    }
+
+    .game-over, .win {
+      font-size: 1.5em;
+      margin: 20px 0;
+      color: #2c3e50;
+    }
+
+    .score {
+      font-size: 1.2em;
+      margin: 10px 0;
+      color: #7f8c8d;
+    }
+
+    footer {
+      margin-top: 40px;
+      color: #7f8c8d;
+      font-size: 0.9em;
+    }
+
+    @media (max-width: 600px) {
+      .letter-container {
+        flex-direction: column;
+        align-items: center;
+      }
+
+      input[type="text"] {
+        width: 80px;
+      }
+
+      .guess-form {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>🌟 Word Guessing Game 🌟</h1>
+
+  <div class="game-container">
+    <h2>Guess the Hidden Word!</h2>
+
+    <div class="message" id="message"></div>
+
+    <div class="score">
+      <p>Attempts left: <span id="attempts">6</span></p>
+      <p>Correct letters: <span id="correct-count">0</span></p>
+    </div>
+
+    <div class="word-display" id="word-display">_ _ _ _ _</div>
+
+    <div class="letter-container" id="letter-container"></div>
+
+    <div class="guess-form">
+      <input type="text" id="guess-input" placeholder="Enter a letter" />
+      <button id="guess-btn">Guess</button>
+    </div>
+
+    <div class="game-over" id="game-over"></div>
+    <div class="win" id="win"></div>
+  </div>
+
+  <footer>
+    <p>Hosted on <a href="https://www.netlify.com" target="_blank">Netlify</a> — Just open this page in any browser!</p>
+  </footer>
+
+  <script>
+    // 🎯 Game Logic
+    const words = [
+      "apple", "ocean", "cloud", "mountain", "sunrise", 
+      "forest", "river", "season", "wonder", "journey"
+    ];
+
+    let currentWord = "";
+    let guessedLetters = [];
+    let incorrectGuesses = 0;
+    let maxAttempts = 6;
+
+    const wordDisplayEl = document.getElementById("word-display");
+    const messageEl = document.getElementById("message");
+    const attemptsEl = document.getElementById("attempts");
+    const correctCountEl = document.getElementById("correct-count");
+    const letterContainerEl = document.getElementById("letter-container");
+    const gameOverEl = document.getElementById("game-over");
+    const winEl = document.getElementById("win");
+    const guessInputEl = document.getElementById("guess-input");
+    const guessBtnEl = document.getElementById("guess-btn");
+
+    // 🎯 Start a new game
+    function startGame() {
+      const randomIndex = Math.floor(Math.random() * words.length);
+      currentWord = words[randomIndex];
+      
+      guessedLetters = [];
+      incorrectGuesses = 0;
+      correctCountEl.textContent = "0";
+      attemptsEl.textContent = maxAttempts;
+      
+      // Reset the word display
+      wordDisplayEl.textContent = "_ ".repeat(currentWord.length);
+      
+      // Clear previous guesses
+      letterContainerEl.innerHTML = "";
+      
+      // Reset messages
+      messageEl.textContent = "";
+      gameOverEl.textContent = "";
+      winEl.textContent = "";
+      
+      // Update message
+      messageEl.textContent = "Welcome to the game! Guess letters to reveal the hidden word.";
+    }
+
+    // 🎯 Update word display
+    function updateWordDisplay() {
+      const display = currentWord.split("").map((letter, index) => 
+        guessedLetters.includes(letter) ? letter : "_"
+      ).join(" ");
+      
+      wordDisplayEl.textContent = display;
+      
+      // Update correct letter count
+      const correctCount = guessedLetters.filter(letter => 
+        currentWord.includes(letter)
+      ).length;
+      correctCountEl.textContent = correctCount;
+      
+      // Check win condition
+      if (display === currentWord) {
+        winEl.textContent = `🎉 Congratulations! You guessed the word: "${currentWord}"!`;
+        winEl.style.display = "block";
+        messageEl.textContent = "";
+      }
+      
+      // Check game over condition
+      if (incorrectGuesses >= maxAttempts) {
+        gameOverEl.textContent = `❌ Game Over! The word was: "${currentWord}"`;
+        gameOverEl.style.display = "block";
+        messageEl.textContent = "";
+      }
+    }
+
+    // 🎯 Handle letter guess
+    function handleGuess(letter) {
+      if (letter && letter.length === 1 && letter.match(/[a-zA-Z]/)) {
+        letter = letter.toLowerCase();
+
+        if (guessedLetters.includes(letter)) {
+          messageEl.textContent = `✅ You already guessed "${letter}"!`;
+          messageEl.className = "message";
+          return;
+        }
+
+        guessedLetters.push(letter);
+
+        // Update word display
+        updateWordDisplay();
+
+        // Check if letter is in the word
+        if (!currentWord.includes(letter)) {
+          incorrectGuesses++;
+          attemptsEl.textContent = maxAttempts - incorrectGuesses;
+          messageEl.textContent = `❌ "${letter}" is not in the word. Try again!`;
+          messageEl.className = "message error";
+        } else {
+          messageEl.textContent = `✅ Great guess! "${letter}" is in the word.`;
+          messageEl.className = "message success";
+        }
+
+        // If all letters are guessed, show win
+        if (currentWord.split("").every(letter => 
+          guessedLetters.includes(letter)
+        )) {
+          winEl.style.display = "block";
+          messageEl.textContent = "";
+        }
+      } else {
+        messageEl.textContent = `❌ Please enter a valid letter (a-z).`;
+        messageEl.className = "message error";
+      }
+    }
+
+    // 🎯 Add letter to letter container
+    function addLetterToContainer(letter) {
+      const letterEl = document.createElement("div");
+      letterEl.className = "letter";
+      letterEl.textContent = letter;
+      letterContainerEl.appendChild(letterEl);
+    }
+
+    // 🎯 Event Listeners
+    guessBtnEl.addEventListener("click", () => {
+      const letter = guessInputEl.value.trim();
+      handleGuess(letter);
+      guessInputEl.value = "";
+    });
+
+    guessInputEl.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        const letter = guessInputEl.value.trim();
+        handleGuess(letter);
+        guessInputEl.value = "";
+      }
+    });
+
+    // 🎯 Initialize game on load
+    window.onload = () => {
+      startGame();
+    };
+
+    // 🎯 Add letter to container when guessed
+    function updateLetterContainer() {
+      letterContainerEl.innerHTML = "";
+      guessedLetters.forEach(letter => {
+        const letterEl = document.createElement("div");
+        letterEl.className = "letter";
+        letterEl.textContent = letter;
+        letterContainerEl.appendChild(letterEl);
+      });
+    }
+
+    // 🎯 Update letter container when word is guessed
+    window.addEventListener("load", () => {
+      updateLetterContainer();
+    });
+
+    // 🎯 Reinitialize on win or game over
+    winEl.addEventListener("click", () => {
+      startGame();
+    });
+
+    gameOverEl.addEventListener("click", () => {
+      startGame();
+    });
+  </script>
+</body>
+</html>
